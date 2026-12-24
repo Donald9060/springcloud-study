@@ -1,0 +1,54 @@
+server:
+  port: 8082
+spring:
+  application:
+    name: user-service # 服务名称
+  config:
+    # Spring Boot 3.x/4.x 声明远程配置源
+    # 每个配置文件 (Data ID) 都用 optional:nacos: 前缀声明
+    # 配置文件需要在配置管理设置, 且格式与 file-extension 匹配
+    # 如果某个配置不存在, optional: 会防止启动失败
+    # 注意: dataId 需与 Nacos 控制台完全一致 (含 .yaml 后缀), optional: 前缀会静默跳过不存在的配置
+    import:
+      - optional:nacos:user-service.yaml
+      - optional:nacos:common.yaml
+  cloud:
+    nacos:
+      # 服务治理: 注册服务, 发现服务, 负载均衡
+      discovery:
+        server-addr: localhost:8848 # Nacos 服务地址
+        username: ${NACOS_USERNAME:nacos} # 登录 Nacos 的认证信息
+        password: ${NACOS_PASSWORD:root}
+        cluster-name: SH # 配置集群名称, 例如: SH 代表上海集群, 默认 DEFAULT
+        ephemeral: true # 默认临时实例
+      # 配置管理: 动态刷新配置
+      config:
+        server-addr: localhost:8848
+        file-extension: yaml # 配置文件格式 (如 yaml, properties)
+        group: DEFAULT_GROUP # 配置分组, 默认是 DEFAULT_GROUP
+        namespace: "" # 命名空间 ID, 用于环境隔离, "" 代表默认 public
+        username: ${NACOS_USERNAME:nacos}
+        password: ${NACOS_PASSWORD:root}
+        refresh-enabled: true # 支持 Nacos 的动态刷新功能
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://127.0.0.1:3306/cloud_user?serverTimezone=Asia/Shanghai&useUnicode=true&characterEncoding=UTF-8&zeroDateTimeBehavior=convertToNull&useSSL=false&allowPublicKeyRetrieval=true
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:root}
+    type: com.alibaba.druid.pool.DruidDataSource
+    druid:
+      initial-size: 5
+      min-idle: 5
+      max-active: 20
+      validation-query: SELECT 1
+mybatis:
+  type-aliases-package: org.example.user.pojo
+  configuration:
+    map-underscore-to-camel-case: true
+user:
+  demo-circuit-breaker: false # 熔断演示开关, true 时 /user/1 慢调用 60ms, /user/2 抛异常
+logging:
+  level:
+    org.example: debug
+  pattern:
+    dateformat: yyyy-MM-dd HH:mm:ss
