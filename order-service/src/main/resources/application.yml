@@ -1,0 +1,73 @@
+server:
+  port: 8081
+spring:
+  application:
+    name: order-service # 服务名称
+  cloud:
+    nacos:
+      discovery:
+        server-addr: localhost:8848 # Nacos 服务地址
+        username: ${NACOS_USERNAME:nacos} # 登录 Nacos 的认证信息
+        password: ${NACOS_PASSWORD:root}
+        cluster-name: SH # 配置集群名称, 例如: SH 代表上海集群, 默认 DEFAULT
+    openfeign:
+      client:
+        config:
+          default: # 默认配置
+            connect-timeout: 5000
+            read-timeout: 5000
+            logger-level: BASIC
+      httpclient:
+        # 全局连接池 (HC4/HC5 共用)
+        max-connections: 200 # 最大连接数
+        max-connections-per-route: 50 # 每个路由的最大连接数
+        time-to-live: 900
+        time-to-live-unit: seconds
+        # 启用 HC5; 响应超时以上方 client.config 的 read-timeout 为准, 不再重复配置 socket-timeout
+        hc5:
+          enabled: true
+          connection-request-timeout: 5
+          connection-request-timeout-unit: minutes
+    loadbalancer:
+      nacos:
+        enabled: true # 优先同集群, 无则跨集群 + 权重随机
+    sentinel:
+      transport:
+        port: 8719 # 客户端和控制台通信端口
+        dashboard: localhost:8083 # Sentinel 控制台地址
+      web-context-unify: false # 关闭 Sentinel 对 Web 上下文的统一处理
+      datasource:
+        # 流控规则
+        flow:
+          nacos:
+            server-addr: localhost:8848 # Nacos 地址
+            namespace: "" # 命名空间
+            data-id: ${spring.application.name}-flow-rules # 配置 ID
+            group-id: SENTINEL_GROUP # 分组 ID
+            data-type: json # 数据格式
+            rule-type: flow # 规则类型, 可选 flow/degrade/system/authority/param-flow
+            username: ${NACOS_USERNAME:nacos}
+            password: ${NACOS_PASSWORD:root}
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://127.0.0.1:3306/cloud_order?serverTimezone=Asia/Shanghai&useUnicode=true&characterEncoding=UTF-8&zeroDateTimeBehavior=convertToNull&useSSL=false&allowPublicKeyRetrieval=true
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:root}
+    type: com.alibaba.druid.pool.DruidDataSource
+    druid:
+      initial-size: 5
+      min-idle: 5
+      max-active: 20
+      validation-query: SELECT 1
+feign:
+  sentinel:
+    enabled: true # 开启 Sentinel 对 Feign 的支持
+mybatis:
+  type-aliases-package: org.example.order.pojo
+  configuration:
+    map-underscore-to-camel-case: true
+logging:
+  level:
+    org.example: debug
+  pattern:
+    dateformat: yyyy-MM-dd HH:mm:ss
